@@ -9,6 +9,7 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { NewSectorForm } from "./NewSectorForm";
 import { deleteSector } from "@/lib/actions/sectors";
+import { formatCurrency } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ export default async function SectorsPage() {
       <Card>
         <CardTitle>新增族群</CardTitle>
         <div className="mt-3">
-          <NewSectorForm />
+          <NewSectorForm totalCapital={portfolio.totalCapital} />
         </div>
       </Card>
 
@@ -52,6 +53,7 @@ export default async function SectorsPage() {
               <th className="px-4 py-3 font-medium">族群</th>
               <th className="px-4 py-3 font-medium">來源</th>
               <th className="px-4 py-3 font-medium">目標配置</th>
+              <th className="px-4 py-3 font-medium">建議配置金額</th>
               <th className="px-4 py-3 font-medium">實際配置</th>
               <th className="px-4 py-3 font-medium">曝險金額</th>
               <th className="px-4 py-3 font-medium">持股數</th>
@@ -78,6 +80,9 @@ export default async function SectorsPage() {
                     <Badge>manual</Badge>
                   </td>
                   <td className="px-4 py-3">{sector.targetAllocationPct}%</td>
+                  <td className="px-4 py-3 tabular-nums text-muted">
+                    {formatCurrency((portfolio.totalCapital * sector.targetAllocationPct) / 100)}
+                  </td>
                   <td className="px-4 py-3">
                     {actualPct}%
                     {Math.abs(deviation) > 0.01 && (
@@ -113,7 +118,7 @@ export default async function SectorsPage() {
             })}
             {sectors.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted">
+                <td colSpan={9} className="px-4 py-8 text-center text-sm text-muted">
                   尚未建立任何族群
                 </td>
               </tr>

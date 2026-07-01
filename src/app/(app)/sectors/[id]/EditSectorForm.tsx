@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateSector, type ActionState } from "@/lib/actions/sectors";
+import { SuggestionHint } from "@/components/ui/SuggestionHint";
+import { formatCurrency } from "@/lib/format";
 
 const initialState: ActionState = {};
 
@@ -9,16 +11,23 @@ export function EditSectorForm({
   sectorId,
   name,
   targetAllocationPct,
+  totalCapital,
 }: {
   sectorId: number;
   name: string;
   targetAllocationPct: number;
+  totalCapital: number;
 }) {
   const action = updateSector.bind(null, sectorId);
   const [state, formAction, pending] = useActionState(action, initialState);
+  const [targetPct, setTargetPct] = useState(String(targetAllocationPct));
+
+  const pctValue = parseFloat(targetPct);
+  const suggestedAmount =
+    !Number.isNaN(pctValue) && pctValue > 0 ? (totalCapital * pctValue) / 100 : null;
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
+    <form action={formAction} className="flex flex-wrap items-start gap-3">
       <div>
         <label className="block text-xs font-medium text-muted">族群名稱</label>
         <input
@@ -36,15 +45,24 @@ export function EditSectorForm({
           step="0.1"
           min="0"
           max="100"
-          defaultValue={targetAllocationPct}
+          value={targetPct}
+          onChange={(e) => setTargetPct(e.target.value)}
           required
           className="mt-1 w-28 rounded-md border border-border bg-surface px-3 py-1.5 text-sm outline-none focus:border-accent"
         />
+        {suggestedAmount !== null && (
+          <SuggestionHint
+            lines={[
+              `建議配置金額:${formatCurrency(suggestedAmount)}`,
+              `(= 總資金 ${formatCurrency(totalCapital)} × ${pctValue}%)`,
+            ]}
+          />
+        )}
       </div>
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+        className="mt-5 rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
       >
         儲存
       </button>

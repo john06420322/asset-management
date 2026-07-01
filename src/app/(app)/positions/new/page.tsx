@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAllStocks } from "@/lib/data";
+import { getPortfolio } from "@/lib/config";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { NewPositionForm } from "./NewPositionForm";
 
@@ -11,7 +12,7 @@ export default async function NewPositionPage({
   searchParams: Promise<{ stockId?: string }>;
 }) {
   const { stockId } = await searchParams;
-  const stocks = await getAllStocks();
+  const [stocks, portfolio] = await Promise.all([getAllStocks(), getPortfolio()]);
 
   return (
     <div className="space-y-6">
@@ -30,6 +31,7 @@ export default async function NewPositionPage({
         <div className="mt-4">
           <NewPositionForm
             stocks={stocks}
+            totalCapital={portfolio.totalCapital}
             defaultStockId={stockId ? Number(stockId) : undefined}
           />
         </div>

@@ -61,6 +61,9 @@ export default async function PositionDetailPage({
             shares={position.shares}
             actualLeverage={position.actualLeverage}
             targetAllocationPctWithinSector={position.targetAllocationPctWithinSector}
+            sectorName={position.sectorName}
+            sectorTargetAllocationPct={position.sectorTargetAllocationPct}
+            totalCapital={portfolio.totalCapital}
           />
         </div>
       </Card>

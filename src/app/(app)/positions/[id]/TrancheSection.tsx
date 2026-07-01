@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useEffect } from "react";
+import { useActionState, useState } from "react";
 import {
   createTranche,
   executeTranche,
@@ -8,6 +8,8 @@ import {
   deleteTranche,
 } from "@/lib/actions/tranches";
 import type { ActionState } from "@/lib/actions/sectors";
+import { SuggestionHint } from "@/components/ui/SuggestionHint";
+import { formatCurrency } from "@/lib/format";
 
 const initialState: ActionState = {};
 
@@ -21,17 +23,43 @@ interface TrancheRow {
   executedAt: Date | null;
 }
 
-function NewTrancheForm({ positionId, nextOrder }: { positionId: number; nextOrder: number }) {
+function NewTrancheForm({
+  positionId,
+  nextOrder,
+  plannedAmount,
+  usedPct,
+}: {
+  positionId: number;
+  nextOrder: number;
+  plannedAmount: number;
+  usedPct: number;
+}) {
   const action = createTranche.bind(null, positionId);
   const [state, formAction, pending] = useActionState(action, initialState);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [targetPct, setTargetPct] = useState("");
+  const [trancheOrder, setTrancheOrder] = useState(String(nextOrder));
 
-  useEffect(() => {
-    if (!pending && !state.error) formRef.current?.reset();
-  }, [pending, state.error]);
+  const [handledState, setHandledState] = useState(state);
+  if (state !== handledState) {
+    setHandledState(state);
+    if (!state.error) {
+      setTargetPct("");
+    }
+  }
+
+  const [prevNextOrder, setPrevNextOrder] = useState(nextOrder);
+  if (nextOrder !== prevNextOrder) {
+    setPrevNextOrder(nextOrder);
+    setTrancheOrder(String(nextOrder));
+  }
+
+  const pctValue = parseFloat(targetPct);
+  const trancheAmount =
+    !Number.isNaN(pctValue) && pctValue > 0 ? (plannedAmount * pctValue) / 100 : null;
+  const remainingPct = Math.round((100 - usedPct) * 100) / 100;
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-3">
+    <form action={formAction} className="flex flex-wrap items-start gap-3">
       <div>
         <label className="block text-xs font-medium text-muted">批次序號</label>
         <input
@@ -39,7 +67,8 @@ function NewTrancheForm({ positionId, nextOrder }: { positionId: number; nextOrd
           type="number"
           min="1"
           step="1"
-          defaultValue={nextOrder}
+          value={trancheOrder}
+          onChange={(e) => setTrancheOrder(e.target.value)}
           required
           className="mt-1 w-24 rounded-md border border-border bg-surface px-3 py-1.5 text-sm outline-none focus:border-accent"
         />
@@ -54,13 +83,27 @@ function NewTrancheForm({ positionId, nextOrder }: { positionId: number; nextOrd
           step="0.1"
           required
           placeholder="30"
+          value={targetPct}
+          onChange={(e) => setTargetPct(e.target.value)}
           className="mt-1 w-28 rounded-md border border-border bg-surface px-3 py-1.5 text-sm outline-none focus:border-accent"
         />
+        {trancheAmount !== null && (
+          <SuggestionHint
+            tone={pctValue > remainingPct ? "warning" : "info"}
+            lines={[
+              `建議此批次金額:${formatCurrency(trancheAmount)}`,
+              `(= 規劃投入金額 ${formatCurrency(plannedAmount)} × ${pctValue}%)`,
+              ...(pctValue > remainingPct
+                ? [`目前尚未分配比例僅剩 ${remainingPct}%,此批次可能超出規劃`]
+                : []),
+            ]}
+          />
+        )}
       </div>
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+        className="mt-5 rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
       >
         新增批次
       </button>
@@ -115,13 +158,19 @@ export function TrancheSection({
   plannedAmount: number;
 }) {
   const nextOrder = tranches.length > 0 ? Math.max(...tranches.map((t) => t.trancheOrder)) + 1 : 1;
+  const usedPct = tranches.reduce((sum, t) => sum + t.targetPct, 0);
 
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted">
         規劃投入金額 ≈ {plannedAmount.toLocaleString()}(= 族群目標% × 個股族群內目標% × 總資金),各批次金額 = 規劃投入金額 × 該批目標比例。
       </p>
-      <NewTrancheForm positionId={positionId} nextOrder={nextOrder} />
+      <NewTrancheForm
+        positionId={positionId}
+        nextOrder={nextOrder}
+        plannedAmount={plannedAmount}
+        usedPct={usedPct}
+      />
 
       <div className="overflow-x-auto">
       <table className="w-full text-sm">

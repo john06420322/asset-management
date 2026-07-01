@@ -65,6 +65,9 @@ export async function getAllStocks() {
     name: s.name,
     sectorGroupId: s.sectorGroupId,
     sectorName: s.sectorGroup?.name ?? null,
+    sectorTargetAllocationPct: s.sectorGroup
+      ? toNum(s.sectorGroup.targetAllocationPct)
+      : null,
   }));
 }
 

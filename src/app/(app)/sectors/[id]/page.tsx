@@ -8,6 +8,7 @@ import { EditSectorForm } from "./EditSectorForm";
 import { AddMemberForm } from "./AddMemberForm";
 import { LeaderSelect } from "./LeaderSelect";
 import { removeMember } from "@/lib/actions/sectors";
+import { formatCurrency } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function SectorDetailPage({
   if (!sector) notFound();
 
   const actualPct = sectorActualAllocationPct(sector, portfolio.totalCapital);
+  const sectorBudget = (portfolio.totalCapital * sector.targetAllocationPct) / 100;
 
   return (
     <div className="space-y-6">
@@ -36,7 +38,7 @@ export default async function SectorDetailPage({
         </Link>
         <h1 className="mt-1 text-xl font-semibold">{sector.name}</h1>
         <p className="mt-1 text-sm text-muted">
-          目標配置 {sector.targetAllocationPct}% · 實際配置 {actualPct}%
+          目標配置 {sector.targetAllocationPct}% · 建議配置金額 {formatCurrency(sectorBudget)} · 實際配置 {actualPct}%
         </p>
       </div>
 
@@ -47,6 +49,7 @@ export default async function SectorDetailPage({
             sectorId={sector.id}
             name={sector.name}
             targetAllocationPct={sector.targetAllocationPct}
+            totalCapital={portfolio.totalCapital}
           />
         </div>
       </Card>
