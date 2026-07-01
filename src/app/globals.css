@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f7f5;
+  --surface: #ffffff;
+  --foreground: #1a1a18;
+  --muted: #6b6b64;
+  --border: #e2e1db;
+  --accent: #1f3a52;
+  --accent-soft: #eef2f4;
+  --severity-high: #9a2f2f;
+  --severity-high-bg: #fbecec;
+  --severity-medium: #8a5a12;
+  --severity-medium-bg: #fbf3e6;
+  --severity-low: #4a5a4a;
+  --severity-low-bg: #eef1ee;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-severity-high: var(--severity-high);
+  --color-severity-high-bg: var(--severity-high-bg);
+  --color-severity-medium: var(--severity-medium);
+  --color-severity-medium-bg: var(--severity-medium-bg);
+  --color-severity-low: var(--severity-low);
+  --color-severity-low-bg: var(--severity-low-bg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}

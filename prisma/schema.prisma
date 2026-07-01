@@ -1,0 +1,118 @@
+// 台股自組 ETF 動態配置追蹤系統 — 資料模型
+// 所有列舉欄位以 String 儲存並在應用層(Zod)驗證,以維持 schema 可攜性。
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Portfolio {
+  id           Int      @id @default(autoincrement())
+  totalCapital Decimal  @db.Decimal(18, 2)
+  createdAt    DateTime @default(now())
+
+  sectorGroups SectorGroup[]
+}
+
+/// 單例設定表,存放所有可調整的策略門檻參數
+model Config {
+  id                               Int      @id @default(autoincrement())
+  relativeStrengthStrongThreshold  Decimal  @default(5) @db.Decimal(6, 2)
+  relativeStrengthWeakThreshold    Decimal  @default(-5) @db.Decimal(6, 2)
+  consecutiveWeakDays              Int      @default(5)
+  maPeriod                         Int      @default(20)
+  sectorAllocationDeviationPct     Decimal  @default(5) @db.Decimal(6, 2)
+  minStocksPerSector               Int      @default(2)
+  maxStocksPerSector               Int      @default(5)
+  singleStockExposurePct           Decimal  @default(15) @db.Decimal(6, 2)
+  updatedAt                        DateTime @updatedAt
+}
+
+model SectorGroup {
+  id                  Int      @id @default(autoincrement())
+  portfolioId         Int
+  portfolio           Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  name                String
+  targetAllocationPct Decimal  @db.Decimal(6, 2)
+  /// 'ai_suggested' | 'manual'
+  source              String   @default("manual")
+  leaderStockId       Int?
+  leaderStock         Stock?   @relation("SectorLeaderStock", fields: [leaderStockId], references: [id])
+  members             Stock[]  @relation("SectorMembers")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Stock {
+  id            Int      @id @default(autoincrement())
+  ticker        String   @unique
+  name          String
+  sectorGroupId Int?
+  sectorGroup   SectorGroup? @relation("SectorMembers", fields: [sectorGroupId], references: [id])
+  isLeader      Boolean  @default(false)
+
+  leaderOfGroups SectorGroup[] @relation("SectorLeaderStock")
+  positions      Position[]
+}
+
+model Position {
+  id                               Int      @id @default(autoincrement())
+  stockId                          Int
+  stock                            Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  /// 'stock' | 'warrant'
+  instrumentType                   String
+  underlyingPrice                  Decimal  @db.Decimal(12, 4)
+  shares                           Decimal  @db.Decimal(18, 4)
+  actualLeverage                   Decimal  @default(1) @db.Decimal(6, 2)
+  /// = underlyingPrice * shares * actualLeverage,寫入時於應用層計算
+  totalExposure                    Decimal  @db.Decimal(18, 2)
+  targetAllocationPctWithinSector  Decimal? @db.Decimal(6, 2)
+  updatedAt                        DateTime @updatedAt
+
+  tranches          Tranche[]
+  momentumSnapshots MomentumSnapshot[]
+}
+
+model Tranche {
+  id             Int       @id @default(autoincrement())
+  positionId     Int
+  position       Position  @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  trancheOrder   Int
+  targetPct      Decimal   @db.Decimal(6, 2)
+  executed       Boolean   @default(false)
+  executedPrice  Decimal?  @db.Decimal(12, 4)
+  executedShares Decimal?  @db.Decimal(18, 4)
+  executedAt     DateTime?
+}
+
+model MomentumSnapshot {
+  id                 Int      @id @default(autoincrement())
+  positionId         Int
+  position           Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  snapshotDate        DateTime
+  lookbackDays       Int      @default(20)
+  returnPct          Decimal  @db.Decimal(8, 2)
+  sectorAvgReturnPct Decimal  @db.Decimal(8, 2)
+  relativeStrength   Decimal  @db.Decimal(8, 2)
+  aboveMa            Boolean
+  /// 'strong' | 'flat' | 'weak'
+  classification     String
+  /// 'add' | 'hold' | 'reduce'
+  suggestedAction    String
+}
+
+/// Phase 3 用:TWSE/TPEx 每日收盤價快取,MVP 先建表供未來串接
+model PriceHistory {
+  id         Int      @id @default(autoincrement())
+  ticker     String
+  date       DateTime
+  closePrice Decimal  @db.Decimal(12, 4)
+  /// 'twse' | 'tpex' | 'manual'
+  source     String
+
+  @@unique([ticker, date])
+}
