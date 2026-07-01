@@ -7,8 +7,7 @@ import { prisma } from "@/lib/db";
 import { computeExposure } from "@/lib/calculations";
 import type { ActionState } from "@/lib/actions/sectors";
 
-const positionSchema = z.object({
-  stockId: z.coerce.number().int().positive("請選擇股票"),
+const positionFieldsSchema = z.object({
   instrumentType: z.enum(["stock", "warrant"]),
   underlyingPrice: z.coerce.number().positive("請輸入標的股價"),
   shares: z.coerce.number().positive("請輸入股數"),
@@ -18,9 +17,12 @@ const positionSchema = z.object({
     .optional(),
 });
 
-function parsePositionForm(formData: FormData) {
-  return positionSchema.safeParse({
-    stockId: formData.get("stockId"),
+const newPositionSchema = positionFieldsSchema.extend({
+  stockId: z.coerce.number().int().positive("請選擇股票"),
+});
+
+function parsePositionFields(formData: FormData) {
+  return positionFieldsSchema.safeParse({
     instrumentType: formData.get("instrumentType"),
     underlyingPrice: formData.get("underlyingPrice"),
     shares: formData.get("shares"),
@@ -34,7 +36,15 @@ export async function createPosition(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const parsed = parsePositionForm(formData);
+  const parsed = newPositionSchema.safeParse({
+    stockId: formData.get("stockId"),
+    instrumentType: formData.get("instrumentType"),
+    underlyingPrice: formData.get("underlyingPrice"),
+    shares: formData.get("shares"),
+    actualLeverage: formData.get("actualLeverage"),
+    targetAllocationPctWithinSector:
+      formData.get("targetAllocationPctWithinSector") || undefined,
+  });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "輸入有誤" };
   }
@@ -68,7 +78,7 @@ export async function updatePosition(
   _prevState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const parsed = parsePositionForm(formData);
+  const parsed = parsePositionFields(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "輸入有誤" };
   }
